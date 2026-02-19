@@ -7,6 +7,57 @@ from webdriver_manager.chrome import ChromeDriverManager
 from bs4 import BeautifulSoup
 import re
 import time
+import db_manager
+
+# 节次映射表
+PERIOD_MAP = {
+    "第一节": 1, "第二节": 2, "第三节": 3, "第四节": 4,
+    "第五节": 5, "第六节": 6, "第七节": 7, "第八节": 8,
+    "第九节": 9, "第十节": 10, "第十一节": 11, "第十二节": 12
+}
+
+# 处理“每周”，“单周”这样的数据
+def expand_weeks(week_text, total_weeks=16):
+  """
+  将 '每周', '单周', '1-8周' 等文本转换为逗号分隔的数字字符串
+  例如: "1-4周" -> "1,2,3,4"
+        "单周" -> "1,3,5,7,9,11,13,15"
+  """
+  week_list = []
+  range_match = re.search(r'(\d+)-(\d+)', week_text)
+  
+  start = 1
+  end = total_weeks
+  
+  if range_match:
+    start = int(range_match.group(1))
+    end = int(range_match.group(2))
+    
+  if "单周" in week_text:
+    current_start = start if start % 2 == 0 else start + 1
+    week_list = list(range(current_start, end + 1, 2))
+    
+  elif "双周" in week_text:
+    current_start = start if start % 2 == 0 else start + 1
+    week_list = list(range(current_start, end + 1, 2))
+    
+  else:
+    week_list = list(range(start, end + 1))
+    
+  return ",".join(map(str, week_list))
+
+# 计算学期总周数
+def calculate_max_week(courses):
+  """根据课程周次推断学期总周数"""
+  max_week = 16 # 默认值
+  for c in courses:
+      w_str = c.get('weeks', '')
+      nums = re.findall(r'\d+', w_str)
+      if nums:
+          local_max = max(map(int, nums))
+          if local_max > max_week:
+              max_week = local_max
+  return min(max_week, 25)
 
 # 课表解析函数
 def parse_schedule_html(html_content):
@@ -29,6 +80,7 @@ def parse_schedule_html(html_content):
     period_name = period_col.get_text(strip=True)
     if len(period_name) > 10:
       continue
+    period_num = PERIOD_MAP.get(period_name, 0)
     
     # 遍历这一行的每一列
     cols = row.find_all("td")[1:]
@@ -42,24 +94,30 @@ def parse_schedule_html(html_content):
       
       # 解析课程详细信息
       lines = cell_txt.split("\n")
-      course_info = {
-        "name": lines[0].strip(),
-        "location": "",
-        "weeks": "",
-        "exam_time": "",
-        "day": day_index + 1,
-        "period": period_name,
-      }
+      
+      raw_week_text = ""
+      location = ""
+      exam_time = ""
+      
       for line in lines[1:]:
         line = line.strip()
         if line.startswith("(") and line.endswith(")") and "备注" not in line:
-          course_info["location"] = line[1:-1]
+          location = line[1:-1]
         elif "周" in line:
           clean_line = re.sub(r'[\(\（]备注：.*?[\)\）]', '', line)
-          course_info["weeks"] = clean_line.strip()
+          raw_week_text = clean_line.strip()
         elif "考试时间" in line:
-          course_info["exam_time"] = line.replace("考试时间：", "").replace("；", "")
+          exam_time = line.replace("考试时间：", "").replace("；", "")
+      processed_weeks = expand_weeks(raw_week_text, total_weeks=16)
       
+      course_info = {
+        "name": lines[0].strip(),
+        "location": location,
+        "weeks": processed_weeks,
+        "exam_time": exam_time,
+        "day": day_index + 1,
+        "period": period_num,
+      }
       courses.append(course_info)
   return courses
 
@@ -67,7 +125,7 @@ def parse_schedule_html(html_content):
 class PKUCrawler:
   def __init__(self):
     options = webdriver.ChromeOptions()
-    options.add_argument("--headless")
+    # options.add_argument("--headless")
     self.service = Service(ChromeDriverManager().install())
     self.driver = webdriver.Chrome(service=self.service, options=options)
     
@@ -116,8 +174,25 @@ class PKUCrawler:
 
     except Exception as e:
       print(f"抓取失败: {e}")
-      self.driver.save_screenshot("schedule_error_final.png")
       return []
   
   def close(self):
     self.driver.quit()
+
+    
+"""    
+爬取出来的结果示例：
+  {'name': '算法设计与分析',
+  'location': '二教109',
+  'weeks': '每周',
+  'exam_time':'20260615上午',
+  'day': 1,
+  'period': '3'}
+  {'name': '操作系统',
+  'location': '二教411',
+  'weeks': '每周',
+  'exam_time': '20260616上午',
+  'day': 2,
+  'period': '3'}
+"""
+  

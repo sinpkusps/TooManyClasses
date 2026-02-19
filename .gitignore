@@ -1,7 +1,14 @@
 __pycache__/
 *.py[cod]
 *$py.class
-venv/
+
+*.db
+
+.venv/
 .env
+
+.png
+.html
+
 .vscode/
 Thumbs.db
