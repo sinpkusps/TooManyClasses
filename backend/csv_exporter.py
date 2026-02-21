@@ -76,7 +76,7 @@ def group_course_periods(courses):
     grouped.append(current)
     return grouped
 
-class Exporter:
+class CSVExporter:
     def __init__(self, username):
         self.username = username
         self.export_dir = "exports"
