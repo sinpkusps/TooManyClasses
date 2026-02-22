@@ -60,7 +60,7 @@ def calculate_max_week(courses):
     return min(max_week, 25)
 
 # 课表解析函数
-def parse_schedule_html(html_content):
+def parse_schedule_html(html_content, total_weeks):
     """
     解析课表 HTML,返回课程字典列表
     """
@@ -108,7 +108,7 @@ def parse_schedule_html(html_content):
                     raw_week_text = clean_line.strip()
                 elif "考试时间" in line:
                     exam_time = line.replace("考试时间：", "").replace("；", "")
-            processed_weeks = expand_weeks(raw_week_text, total_weeks=16)
+            processed_weeks = expand_weeks(raw_week_text, total_weeks=total_weeks)
             
             course_info = {
                 "name": lines[0].strip(),
@@ -150,7 +150,7 @@ class PKUCrawler:
         login_btn = self.driver.find_element(By.ID, "logon_button")
         login_btn.click()
         
-    def get_schedule(self):
+    def get_schedule(self, pku_weeks=16):
         wait = WebDriverWait(self.driver, 10)
         try:
             try:
@@ -170,7 +170,7 @@ class PKUCrawler:
             wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "tr.course-even")))
             
             page_source = self.driver.page_source
-            courses = parse_schedule_html(page_source)
+            courses = parse_schedule_html(page_source, total_weeks=pku_weeks)
             
             return courses
 

@@ -169,7 +169,7 @@ def parse_schedule_html(html_content):
 class BJMUCrawler:
     def __init__(self):
         options = webdriver.ChromeOptions()
-        # options.add_argument("--headless")
+        options.add_argument("--headless")
         self.service = Service(ChromeDriverManager().install())
         self.driver = webdriver.Chrome(service=self.service, options=options)
         self.wait = WebDriverWait(self.driver, 30)
@@ -257,7 +257,7 @@ class BJMUCrawler:
         time.sleep(5)
         
     
-    def get_schedule(self):
+    def get_schedule(self, bjmu_weeks=18):
         self.driver.switch_to.default_content()
         iframe = self.wait.until(EC.presence_of_element_located((By.ID, "template-container")))
         self.driver.switch_to.frame(iframe)

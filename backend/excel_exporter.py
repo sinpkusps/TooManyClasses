@@ -39,7 +39,7 @@ def format_weeks_text(weeks_str):
         while j + 1 < len(nums) and nums[j + 1] - nums[j] == 1:
             j += 1
         if j > i:
-            groups.append(f"{nums[i]}-{nums[j]}周")
+            groups.append(f"{nums[i]} - {nums[j]}周")
             i = j + 1
             continue
         
