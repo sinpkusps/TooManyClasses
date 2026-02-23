@@ -42,6 +42,7 @@ class CrawlRequest(BaseModel):
     bjmu_weeks: int = 18
     
 # 用户认证接口
+@app.post("/api/auth/register")
 def register(user: UserAuth):
     """ 用户注册 """
     success = db_manager.create_user(user.username, user.password)
@@ -70,7 +71,7 @@ def crawl_course(req: CrawlRequest):
         db_manager.update_user_settings(req.username, req.pku_weeks, req.bjmu_weeks)
         if req.pku_username and req.pku_password:
             pku_crawler = PKUCrawler()
-            pku_crawler.login(req.pku_username)
+            pku_crawler.login(req.pku_username, req.pku_password)
             pku_courses = pku_crawler.get_schedule(pku_weeks=req.pku_weeks)
             pku_crawler.close()
             if pku_courses:

@@ -6,6 +6,12 @@ export default defineConfig({
   plugins: [vue()],
   server: {
     // 允许所有 host 访问
-    allowedHosts: true 
+    allowedHosts: true,
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8000', // 把所有 /api 开头的请求转发给本地的 FastAPI
+        changeOrigin: true
+      }
+    }
   }
 })
